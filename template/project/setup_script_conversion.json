@@ -1,0 +1,453 @@
+{
+  "version": "1.0.0",
+  "skill": "novel-to-script",
+  "design_goal": "用选项式流程快速确认小说转剧本的核心转换参数，适配AI影视生成。",
+  "design_principles": [
+    "先定输出规格与使用场景，再定改编策略，最后定内容处理与技术标注。",
+    "每轮只处理一个主题块，降低用户决策负担。",
+    "选项名称短而清晰，方便直接渲染为按钮或选择框。"
+  ],
+  "phases": [
+    {
+      "id": "output_spec",
+      "label": "输出规格",
+      "summary": "确定剧本格式、使用场景、语言风格和整体规模。",
+      "questions": [
+        {
+          "id": "output_format",
+          "label": "Q1 输出格式",
+          "field": "script_config.output_format",
+          "recommended_option_id": "format_standard",
+          "options": [
+            { "id": "format_standard", "label": "标准影视剧本", "craft_note": "场景标题+动作描述+对白，AI视频生成最通用格式。" },
+            { "id": "format_storyboard", "label": "分镜脚本", "craft_note": "带镜头编号、景别、运镜方式的技术脚本。" },
+            { "id": "format_play", "label": "对话剧本", "craft_note": "纯对白+少量舞台指示，对话驱动型。" },
+            { "id": "format_comparison", "label": "小说改编对照表", "craft_note": "保留原文+对照剧本的改编工作格式。" }
+          ]
+        },
+        {
+          "id": "use_case",
+          "label": "Q2 使用场景",
+          "field": "script_config.use_case",
+          "recommended_option_id": "use_ai_video",
+          "options": [
+            { "id": "use_ai_video", "label": "AI视频生成", "craft_note": "需详细画面描述和视觉提示，适配AI工具。" },
+            { "id": "use_live_action", "label": "真人拍摄", "craft_note": "注重对白和动作指示，符合行业剧本格式。" },
+            { "id": "use_animation", "label": "动画制作", "craft_note": "需明确镜头、转场和画面风格描述。" },
+            { "id": "use_audio_drama", "label": "广播剧/有声剧", "craft_note": "以声音驱动，注重对白和音效描述。" }
+          ]
+        },
+        {
+          "id": "language_style",
+          "label": "Q3 剧本语言风格",
+          "field": "script_config.language_style",
+          "recommended_option_id": "lang_mainland",
+          "options": [
+            { "id": "lang_mainland", "label": "大陆标准格式", "craft_note": "场景标题加粗，动作描述简洁。" },
+            { "id": "lang_hk_tw", "label": "港台格式", "craft_note": "偏重场景情绪标注和镜头感。" },
+            { "id": "lang_bilingual", "label": "中英双语", "craft_note": "中文剧本+英文术语对照。" },
+            { "id": "lang_free", "label": "纯中文自由格式", "craft_note": "不拘泥规范，以可读性和AI可理解性优先。" }
+          ]
+        },
+        {
+          "id": "script_scale",
+          "label": "Q4 剧本规模",
+          "field": "script_config.script_scale",
+          "recommended_option_id": "scale_short_drama",
+          "options": [
+            { "id": "scale_feature_film", "label": "电影 90-120分钟", "target_episodes": 1, "craft_note": "紧凑改编，压缩故事线，保留核心冲突。" },
+            { "id": "scale_short_drama", "label": "短剧 3-10集", "target_episodes": 8, "craft_note": "中短篇幅，按集分段，每集有独立钩子。" },
+            { "id": "scale_series", "label": "网剧 12-24集", "target_episodes": 20, "craft_note": "长篇结构，扩充支线，保留原作丰富度。" },
+            { "id": "scale_animation", "label": "动画剧集 按季", "target_episodes": 12, "craft_note": "分季制作，每季有阶段性收束。" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "adaptation",
+      "label": "改编策略",
+      "summary": "确定忠实度、分集体量、分集方式和时间标注。",
+      "questions": [
+        {
+          "id": "fidelity",
+          "label": "Q5 改编忠实度",
+          "field": "script_config.fidelity",
+          "recommended_option_id": "fidelity_medium",
+          "options": [
+            { "id": "fidelity_high", "label": "高度忠实", "craft_note": "尽量保留原作情节、对白和顺序，仅做格式转换。" },
+            { "id": "fidelity_medium", "label": "适度改编", "craft_note": "保留核心剧情和关键对白，合并次要场景。" },
+            { "id": "fidelity_loose", "label": "自由改编", "craft_note": "以原著为素材，重新结构情节线。" },
+            { "id": "fidelity_mainline", "label": "提取主线", "craft_note": "从长篇中提取一条核心故事线，舍弃支线。" }
+          ]
+        },
+        {
+          "id": "episode_length",
+          "label": "Q6 每集体量",
+          "field": "script_config.episode_length",
+          "recommended_option_id": "ep_len_medium",
+          "options": [
+            { "id": "ep_len_short", "label": "3-5分钟/集 (3-5页)", "target_pages": 5, "craft_note": "快节奏微短剧，每集1-2个核心场景。" },
+            { "id": "ep_len_medium", "label": "8-12分钟/集 (8-12页)", "target_pages": 10, "craft_note": "标准短剧节奏，可包含2-3个场景。" },
+            { "id": "ep_len_long", "label": "15-25分钟/集 (15-25页)", "target_pages": 20, "craft_note": "偏长单集，接近电视剧单集体量。" }
+          ]
+        },
+        {
+          "id": "splitting_strategy",
+          "label": "Q7 分集方式",
+          "field": "script_config.splitting_strategy",
+          "recommended_option_id": "split_beat",
+          "options": [
+            { "id": "split_chapter", "label": "按原文章节对应", "craft_note": "每章或每若干章对应一集，结构清晰。" },
+            { "id": "split_beat", "label": "按剧情节拍切分", "craft_note": "按起承转合/三幕节奏切分，每集有独立结构。" },
+            { "id": "split_scene", "label": "按场景转换切分", "craft_note": "以关键场景转换为分集点，适合画面驱动。" },
+            { "id": "split_cliffhanger", "label": "按高潮收尾切分", "craft_note": "每集在悬念/高潮处断点，适合追剧模式。" }
+          ]
+        },
+        {
+          "id": "time_marking",
+          "label": "Q8 时间标注方式",
+          "field": "script_config.time_marking",
+          "recommended_option_id": "time_subtitle",
+          "options": [
+            { "id": "time_title", "label": "场景标题标注", "craft_note": "如「EXT. 雪原 - 夜」「INT. 地宫 - 翌日清晨」。" },
+            { "id": "time_subtitle", "label": "字幕叠卡标注", "craft_note": "画面叠加「三日后」「同年冬」等文字。" },
+            { "id": "time_state_hint", "label": "角色状态暗示", "craft_note": "通过服装、天气、角色变化暗示时间流逝。" },
+            { "id": "time_combined", "label": "两者结合", "craft_note": "关键跳转用标题标注，微小时移用状态暗示。" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "content_processing",
+      "label": "内容处理",
+      "summary": "决定心理描写、叙事视角、场景描述、动作场面和对白的处理规则。",
+      "questions": [
+        {
+          "id": "inner_monologue",
+          "label": "Q9 心理描写处理",
+          "field": "script_config.inner_monologue",
+          "recommended_option_id": "inner_action",
+          "options": [
+            { "id": "inner_voiceover", "label": "画外音 (VO)", "craft_note": "保留内心独白作为画外音，适合文艺风格。" },
+            { "id": "inner_action", "label": "转化为动作/表情", "craft_note": "用外部可见的动作、表情暗示内心状态。" },
+            { "id": "inner_flashback", "label": "转化为闪回画面", "craft_note": "把内心回忆转化为可视化闪回场景。" },
+            { "id": "inner_dialogue", "label": "转化为对白", "craft_note": "让角色说出来，通过对话表达内心想法。" },
+            { "id": "inner_mixed", "label": "按忠实度混合处理", "craft_note": "根据设定的忠实度灵活组合以上策略。" }
+          ]
+        },
+        {
+          "id": "narrative_pov",
+          "label": "Q10 叙事视角",
+          "field": "script_config.narrative_pov",
+          "recommended_option_id": "pov_original",
+          "options": [
+            { "id": "pov_original", "label": "保持原视角", "craft_note": "原文第一人称用VO/主观镜头，第三人称用客观视角。" },
+            { "id": "pov_objective", "label": "统一客观第三人称", "craft_note": "剧本默认客观视角，描述可见可闻的内容。" },
+            { "id": "pov_mixed", "label": "混合视角", "craft_note": "关键情感用主观镜头，其他用客观视角。" },
+            { "id": "pov_multi", "label": "多线视角", "craft_note": "不同角色场景各有视觉风格，适合群像剧。" }
+          ]
+        },
+        {
+          "id": "scene_description",
+          "label": "Q11 场景描述风格",
+          "field": "script_config.scene_description",
+          "recommended_option_id": "scene_visual",
+          "options": [
+            { "id": "scene_concise", "label": "简洁实用型", "craft_note": "短促描述，50字内交代核心环境信息。" },
+            { "id": "scene_visual", "label": "画面增强型", "craft_note": "保留小说的画面感描写，供AI参考氛围。" },
+            { "id": "scene_technical", "label": "技术标注型", "craft_note": "含镜头建议、光线、色彩、运镜提示。" },
+            { "id": "scene_flexible", "label": "灵活模式", "craft_note": "关键场景详细描写，过渡场景简洁处理。" }
+          ]
+        },
+        {
+          "id": "action_handling",
+          "label": "Q12 动作场面处理",
+          "field": "script_config.action_handling",
+          "recommended_option_id": "action_detailed",
+          "options": [
+            { "id": "action_detailed", "label": "详细动作分解", "craft_note": "按镜头分解动作细节，适合AI生成连贯动作。" },
+            { "id": "action_atmosphere", "label": "氛围+关键动作", "craft_note": "描述氛围+关键帧动作，中间动作用连续动词暗示。" },
+            { "id": "action_rhythm", "label": "节奏提示型", "craft_note": "标注节奏、速度和能量等级，细节留给视效。" },
+            { "id": "action_mixed", "label": "混合模式", "craft_note": "关键打斗详细描述，过渡打斗简洁处理。" }
+          ]
+        },
+        {
+          "id": "dialogue_style",
+          "label": "Q13 对白风格",
+          "field": "script_config.dialogue_style",
+          "recommended_option_id": "dialogue_moderate",
+          "options": [
+            { "id": "dialogue_original", "label": "保留原文对白", "craft_note": "尽量保留原有对白，仅做格式转换。" },
+            { "id": "dialogue_moderate", "label": "适度口语化", "craft_note": "适度调整书面化对白，更适合口播。" },
+            { "id": "dialogue_full", "label": "完全口语化重写", "craft_note": "重新组织对白，更符合影视对白节奏。" },
+            { "id": "dialogue_mixed", "label": "混合模式", "craft_note": "关键对白保留原文，一般对白口语化。" }
+          ]
+        },
+        {
+          "id": "atmosphere_handling",
+          "label": "Q14 氛围描写处理",
+          "field": "script_config.atmosphere_handling",
+          "recommended_option_id": "atmos_note",
+          "options": [
+            { "id": "atmos_condense", "label": "保留并压缩", "craft_note": "保留氛围描述但压缩到1-2句，放入动作行。" },
+            { "id": "atmos_note", "label": "转化为场景备注", "craft_note": "在场景标题下加氛围标签行（如「氛围：压抑、血腥」）。" },
+            { "id": "atmos_camera", "label": "转化为镜头暗示", "craft_note": "用镜头语言暗示氛围（推镜头扫过染血的雪地）。" },
+            { "id": "atmos_selective", "label": "选择性保留", "craft_note": "关键氛围场景保留，过渡场景省略。" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tech_and_ai",
+      "label": "技术标注与AI增强",
+      "summary": "确定镜头标注、AI提示词和辅助文件的生成策略。",
+      "questions": [
+        {
+          "id": "camera_notes",
+          "label": "Q15 镜头标注",
+          "field": "script_config.camera_notes",
+          "recommended_option_id": "camera_flexible",
+          "options": [
+            { "id": "camera_none", "label": "不添加", "craft_note": "纯内容剧本，不含技术标注。" },
+            { "id": "camera_key", "label": "仅关键场景", "craft_note": "仅在情绪高潮或转场处添加镜头提示。" },
+            { "id": "camera_all", "label": "全剧本标注", "craft_note": "每场景标注建议景别和运镜方式。" },
+            { "id": "camera_flexible", "label": "按AI需求灵活标注", "craft_note": "根据AI视频生成工具的需求针对性添加。" }
+          ]
+        },
+        {
+          "id": "ai_prompts",
+          "label": "Q16 AI提示词",
+          "field": "script_config.ai_prompts",
+          "recommended_option_id": "prompt_full",
+          "options": [
+            { "id": "prompt_tags", "label": "场景关键词", "craft_note": "每段剧本附带场景关键词标签。" },
+            { "id": "prompt_full", "label": "生成完整Prompt", "craft_note": "每场景生成含风格、灯光、色调的完整AI提示词。" },
+            { "id": "prompt_none", "label": "不生成", "craft_note": "只输出剧本本身。" },
+            { "id": "prompt_attachment", "label": "可选附件", "craft_note": "在剧本外单独生成提示词文件。" }
+          ]
+        },
+        {
+          "id": "auxiliary_files",
+          "label": "Q17 辅助文件",
+          "field": "script_config.auxiliary_files",
+          "recommended_option_id": "aux_all",
+          "multi_select": true,
+          "options": [
+            { "id": "aux_chars", "label": "角色关系图", "craft_note": "生成角色关系图谱，辅助AI理解人物网络。" },
+            { "id": "aux_locations", "label": "场景地图", "craft_note": "生成场景位置关系图。" },
+            { "id": "aux_timeline", "label": "时间线", "craft_note": "生成故事时间线，标注事件顺序。" },
+            { "id": "aux_continuity", "label": "连续性检查", "craft_note": "生成角色、地点、时间和道具连续性报告。" },
+            { "id": "aux_character_bible", "label": "角色圣经", "craft_note": "生成角色外观、服饰、动作习惯和台词风格档案。" },
+            { "id": "aux_costume", "label": "服饰连续性", "craft_note": "逐场跟踪服饰、配饰、破损、妆容和状态。" },
+            { "id": "aux_art_direction", "label": "场景美术设定", "craft_note": "生成建筑、陈设、色彩和灯光方向。" },
+            { "id": "aux_props", "label": "道具法器表", "craft_note": "跟踪关键道具、法器、归属和状态。" },
+            { "id": "aux_worldbuilding", "label": "世界观术语", "craft_note": "生成宗门、称谓、法术、法器和地点术语表。" },
+            { "id": "aux_all", "label": "全都要", "craft_note": "角色关系图+场景地图+时间线+连续性报告全套生成。" },
+            { "id": "aux_none", "label": "不需要", "craft_note": "只输出剧本本身，不生成辅助文件。" }
+          ]
+        },
+        {
+          "id": "performance_actions",
+          "label": "Q18 人物动作增强",
+          "field": "script_config.performance_actions",
+          "recommended_option_id": "actions_contextual",
+          "options": [
+            { "id": "actions_contextual", "label": "情境动作库", "craft_note": "按情绪、关系和冲突生成可表演动作节拍。" },
+            { "id": "actions_minimal", "label": "仅关键动作", "craft_note": "只在高潮、战斗、告白等关键段落补动作提示。" },
+            { "id": "actions_none", "label": "不增强", "craft_note": "保持原动作描述，不额外生成表演节拍。" }
+          ]
+        },
+        {
+          "id": "cultural_style",
+          "label": "Q19 文化融合风格",
+          "field": "script_config.cultural_style",
+          "recommended_option_id": "culture_eastern_classic",
+          "options": [
+            { "id": "culture_eastern_classic", "label": "中式古典", "craft_note": "礼制、节气、器物和含蓄留白。" },
+            { "id": "culture_oriental_fantasy", "label": "东方玄幻", "craft_note": "宗门、灵力、法阵、法器与云海奇观。" },
+            { "id": "culture_cyber_east", "label": "赛博东方", "craft_note": "霓虹、义体、数据符箓和金属东方美学。" },
+            { "id": "culture_modern_chinese", "label": "新中式都市", "craft_note": "现代生活与传统仪式、家族伦理融合。" },
+            { "id": "culture_east_west_fantasy", "label": "中西融合奇幻", "craft_note": "东方灵脉与骑士、圣殿、符文体系融合。" }
+          ]
+        },
+        {
+          "id": "music_cues",
+          "label": "Q20 音乐与声音渲染",
+          "field": "script_config.music_cues",
+          "recommended_option_id": "music_scene",
+          "options": [
+            { "id": "music_scene", "label": "逐场音乐提示", "craft_note": "每场生成BGM情绪、乐器、音效和进入点。" },
+            { "id": "music_key", "label": "仅关键场音乐", "craft_note": "只为高潮、尾钩、战斗和情绪高点生成音乐提示。" },
+            { "id": "music_none", "label": "不生成", "craft_note": "不输出音乐相关提示。" }
+          ]
+        },
+        {
+          "id": "prompt_layers",
+          "label": "Q21 Prompt分层",
+          "field": "script_config.prompt_layers",
+          "recommended_option_id": "layers_full",
+          "options": [
+            { "id": "layers_full", "label": "完整分层Prompt", "craft_note": "拆分画面、人物、镜头、光线、声音和负面提示词。" },
+            { "id": "layers_visual", "label": "视觉优先", "craft_note": "重点输出画面、人物、镜头和光线层。" },
+            { "id": "layers_compact", "label": "紧凑Prompt", "craft_note": "保留核心层，减少附件体积。" }
+          ]
+        },
+        {
+          "id": "continuity_check",
+          "label": "Q22 连续性检查",
+          "field": "script_config.continuity_check",
+          "recommended_option_id": "continuity_basic",
+          "options": [
+            { "id": "continuity_basic", "label": "基础连续性", "craft_note": "跟踪角色位置、时间、场景和关键道具。" },
+            { "id": "continuity_strict", "label": "严格连续性", "craft_note": "更适合多集AI视频生成前的人工复核。" },
+            { "id": "continuity_none", "label": "不检查", "craft_note": "不生成连续性报告。" }
+          ]
+        },
+        {
+          "id": "character_list",
+          "label": "Q23 角色表策略",
+          "field": "script_config.character_list",
+          "recommended_option_id": "char_semi_auto",
+          "options": [
+            { "id": "char_auto", "label": "自动提取", "craft_note": "AI自动从小说中提取主要角色。" },
+            { "id": "char_manual", "label": "用户手动指定", "craft_note": "用户列出需要保留的角色，其余舍弃。" },
+            { "id": "char_semi_auto", "label": "半自动+确认", "craft_note": "AI推荐角色列表，用户确认/编辑。" },
+            { "id": "char_all", "label": "保留全部角色", "craft_note": "尽量保留所有有台词的配角。" }
+          ]
+        },
+        {
+          "id": "location_management",
+          "label": "Q24 场景地点管理",
+          "field": "script_config.location_management",
+          "recommended_option_id": "loc_merge",
+          "options": [
+            { "id": "loc_auto", "label": "自动提取场景列表", "craft_note": "AI自动提取所有场景地点。" },
+            { "id": "loc_merge", "label": "按类合并场景", "craft_note": "同类场景合并，统一场景定义。" },
+            { "id": "loc_flexible", "label": "灵活标记", "craft_note": "只在剧本中标明场景，不生成场景列表。" }
+          ]
+        },
+        {
+          "id": "character_bible",
+          "label": "Q25 角色外观一致性",
+          "field": "script_config.character_bible",
+          "recommended_option_id": "bible_auto",
+          "options": [
+            { "id": "bible_auto", "label": "自动角色圣经", "craft_note": "生成外观、服饰、动作习惯、台词风格和一致性提示。" },
+            { "id": "bible_minimal", "label": "基础角色档案", "craft_note": "只保留姓名、类型和外观提示。" },
+            { "id": "bible_none", "label": "不生成", "craft_note": "不生成角色圣经附件。" }
+          ]
+        },
+        {
+          "id": "costume_tracking",
+          "label": "Q26 服饰系统",
+          "field": "script_config.costume_tracking",
+          "recommended_option_id": "costume_scene",
+          "options": [
+            { "id": "costume_scene", "label": "逐场服饰跟踪", "craft_note": "跟踪服装、颜色、材质、配饰、破损和妆容状态。" },
+            { "id": "costume_character", "label": "角色基础服饰", "craft_note": "只生成角色级基础服饰档案。" },
+            { "id": "costume_none", "label": "不跟踪", "craft_note": "不生成服饰连续性附件。" }
+          ]
+        },
+        {
+          "id": "art_direction",
+          "label": "Q27 场景美术设定",
+          "field": "script_config.art_direction",
+          "recommended_option_id": "art_scene",
+          "options": [
+            { "id": "art_scene", "label": "逐场美术方向", "craft_note": "生成建筑、空间、陈设、色彩、灯光和美术提示。" },
+            { "id": "art_location", "label": "地点级美术方向", "craft_note": "按地点合并美术设定，减少附件体积。" },
+            { "id": "art_none", "label": "不生成", "craft_note": "不生成美术设定附件。" }
+          ]
+        },
+        {
+          "id": "prop_tracking",
+          "label": "Q28 道具与法器",
+          "field": "script_config.prop_tracking",
+          "recommended_option_id": "props_scene",
+          "options": [
+            { "id": "props_scene", "label": "逐场道具跟踪", "craft_note": "记录关键道具首次出现、归属候选、状态和出现位置。" },
+            { "id": "props_key", "label": "仅关键道具", "craft_note": "只跟踪法器、武器、令牌等关键道具。" },
+            { "id": "props_none", "label": "不跟踪", "craft_note": "不生成道具法器表。" }
+          ]
+        },
+        {
+          "id": "dialogue_voice",
+          "label": "Q29 角色台词风格",
+          "field": "script_config.dialogue_voice",
+          "recommended_option_id": "voice_character",
+          "options": [
+            { "id": "voice_character", "label": "角色级台词风格", "craft_note": "为每个角色生成语气、句长、称谓和对白样例。" },
+            { "id": "voice_basic", "label": "基础语气提示", "craft_note": "只输出简短台词风格提示。" },
+            { "id": "voice_none", "label": "不生成", "craft_note": "不生成台词风格提示。" }
+          ]
+        },
+        {
+          "id": "action_continuity",
+          "label": "Q30 动作连续性",
+          "field": "script_config.action_continuity",
+          "recommended_option_id": "action_scene",
+          "options": [
+            { "id": "action_scene", "label": "逐场动作连续性", "craft_note": "跟踪站位、进入离开、持物、受伤和动作节拍。" },
+            { "id": "action_key", "label": "关键动作连续性", "craft_note": "只跟踪战斗、追逐、告白、受伤等关键动作。" },
+            { "id": "action_none", "label": "不生成", "craft_note": "不生成动作连续性提示。" }
+          ]
+        },
+        {
+          "id": "camera_continuity",
+          "label": "Q31 镜头连续性",
+          "field": "script_config.camera_continuity",
+          "recommended_option_id": "camera_scene",
+          "options": [
+            { "id": "camera_scene", "label": "逐场镜头连续性", "craft_note": "跟踪景别、运镜、视线方向和转场逻辑。" },
+            { "id": "camera_key", "label": "关键镜头连续性", "craft_note": "只跟踪关键场景的镜头衔接。" },
+            { "id": "camera_none", "label": "不生成", "craft_note": "不生成镜头连续性提示。" }
+          ]
+        },
+        {
+          "id": "makeup_status",
+          "label": "Q32 妆容伤痕状态",
+          "field": "script_config.makeup_status",
+          "recommended_option_id": "makeup_scene",
+          "options": [
+            { "id": "makeup_scene", "label": "逐场状态跟踪", "craft_note": "跟踪血迹、泪痕、疲惫、尘土、伤痕和妆容变化。" },
+            { "id": "makeup_key", "label": "关键状态跟踪", "craft_note": "只跟踪受伤、哭泣、战斗后等关键状态。" },
+            { "id": "makeup_none", "label": "不生成", "craft_note": "不生成妆容伤痕状态提示。" }
+          ]
+        },
+        {
+          "id": "worldbuilding_glossary",
+          "label": "Q33 世界观术语表",
+          "field": "script_config.worldbuilding_glossary",
+          "recommended_option_id": "world_terms",
+          "options": [
+            { "id": "world_terms", "label": "生成术语表", "craft_note": "提取宗门、称谓、法术、法器、地点等世界观术语。" },
+            { "id": "world_minimal", "label": "仅核心术语", "craft_note": "只保留高频和关键术语。" },
+            { "id": "world_none", "label": "不生成", "craft_note": "不生成世界观术语表。" }
+          ]
+        },
+        {
+          "id": "adaptation_report",
+          "label": "Q34 改编质量报告",
+          "field": "script_config.adaptation_report",
+          "recommended_option_id": "adaptation_full",
+          "options": [
+            { "id": "adaptation_full", "label": "完整改编报告", "craft_note": "评估可拍性、长对白、心理叙述、集尾钩子、冲突推进和合并建议。" },
+            { "id": "adaptation_brief", "label": "简版改编报告", "craft_note": "只输出核心指标和主要优化建议。" },
+            { "id": "adaptation_none", "label": "不生成", "craft_note": "不生成改编质量报告。" }
+          ]
+        },
+        {
+          "id": "review_exports",
+          "label": "Q35 人工确认文件",
+          "field": "script_config.review_exports",
+          "recommended_option_id": "review_confidence",
+          "options": [
+            { "id": "review_confidence", "label": "按置信度复核", "craft_note": "生成角色和地点确认清单，标注保留、复核、删除或合并建议。" },
+            { "id": "review_all", "label": "全量复核", "craft_note": "保留所有识别项和证据，适合人工精修项目。" },
+            { "id": "review_none", "label": "不生成", "craft_note": "不生成 review/characters_review.json 与 review/locations_review.json。" }
+          ]
+        }
+      ]
+    }
+  ]
+}

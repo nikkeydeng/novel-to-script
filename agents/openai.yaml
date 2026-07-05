@@ -1,0 +1,6 @@
+interface:
+  display_name: "Novel to Script"
+  short_description: "把小说改编为AI视频剧本"
+  default_prompt: "Use $novel-to-script to convert this novel into an AI-video-ready script with scenes, characters, prompts, and continuity checks."
+policy:
+  allow_implicit_invocation: true
